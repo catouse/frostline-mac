@@ -1,0 +1,248 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// World space uses logical Quartz points. Only this projection depends on the display.
+struct Camera {
+    float4 viewport;
+    float4 weather; // elapsed seconds, frost amount
+};
+struct WindowInstance { float4 rect; float4 style; };
+struct SpriteInstance { float4 rect; float4 style; }; // center.xy, signed width, height; depth, opacity, angle, kind
+struct DriftInfo {
+    float4 position; // x, baseline, column spacing, depth
+    uint4 indices;  // first height, count, ground, first visible column
+};
+float4 project(float2 p, float depth, constant Camera &c) {
+    float2 unit = (p - c.viewport.xy) / c.viewport.zw;
+    return float4(unit * float2(2, -2) + float2(-1, 1), depth, 1);
+}
+constant float2 quadCorners[4] = {float2(0,0), float2(1,0), float2(0,1), float2(1,1)};
+constant float2 arc[5] = {float2(1,0),float2(.92388,.38268),float2(.70711,.70711),float2(.38268,.92388),float2(0,1)};
+
+float2 perimeter(uint i, float4 r) {
+    uint quadrant = i / 5, a = i % 5;
+    float2 direction = arc[a];
+    if (quadrant == 1) direction = float2(-direction.y, direction.x);
+    if (quadrant == 2) direction = -direction;
+    if (quadrant == 3) direction = float2(direction.y, -direction.x);
+    float radius = min(10.0f, .5f * min(r.z, r.w));
+    float2 signXY = float2((quadrant == 0 || quadrant == 3) ? 1 : -1, quadrant < 2 ? 1 : -1);
+    return r.xy + r.zw * .5f + signXY * (r.zw * .5f - radius) + direction * radius;
+}
+
+vertex float4 windowVertex(uint v [[vertex_id]], uint index [[instance_id]],
+                           constant Camera &camera [[buffer(0)]],
+                           device const WindowInstance *windows [[buffer(1)]]) {
+    WindowInstance win = windows[index];
+    uint triangle = v / 3;
+    float2 point = v % 3 == 0 ? win.rect.xy + win.rect.zw * .5f : perimeter((triangle + v % 3 - 1) % 20, win.rect);
+    return project(point, win.style.x, camera);
+}
+
+struct DriftVertex {
+    float4 position [[position]];
+    float4 profile; // distance below crust, snow thickness, slope, local x
+    float edgeMark;
+};
+float undulate(float x) {
+    return sin(x * .051f + .85f * sin(x * .023f)) * .065f + sin(x * .13f) * .027f;
+}
+vertex DriftVertex driftVertex(uint v [[vertex_id]],
+                               constant Camera &camera [[buffer(0)]],
+                               device const float *heights [[buffer(1)]],
+                               constant DriftInfo &info [[buffer(2)]]) {
+    uint count = info.indices.y;
+    uint column = min(info.indices.w + v / 2, count - 1);
+    device const float *h = heights + info.indices.x;
+    float x = float(column) * info.position.z;
+    float raw = max(0.f, h[column]);
+    float end = min(x, float(count - 1 - column) * info.position.z);
+    float radius = min(12.f, float(count - 1) * info.position.z * .5f);
+    float corner = max(0.f, radius - end);
+    float drop = info.indices.z ? 0.f : radius - sqrt(max(0.f, radius*radius-corner*corner));
+    float dome = raw + min(raw, 20.f) * undulate(x);
+    float lobe = .48f + .52f * pow(.5f + .5f * sin(x * .092f + 1.6f * sin(x * .041f)), 2.f);
+    float lip = info.indices.z ? 0.f : min(raw * .43f, 6.f) * lobe * smoothstep(0.f, 9.f, end);
+    float depth = dome + lip;
+    float offset = v % 2 == 0 ? -2.f : depth + 5.f;
+    float slope = (h[min(column + 1, count - 1)] - h[column > 0 ? column - 1 : 0]) / (2.f * info.position.z);
+    DriftVertex out;
+    out.position = project(float2(info.position.x + x, info.position.y + drop - dome + offset), info.position.w, camera);
+    out.profile = float4(offset, depth, slope, x);
+    out.edgeMark = raw;
+    return out;
+}
+float hash(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * .1031f);
+    p3 += dot(p3, p3.yzx + 33.33f);
+    return fract((p3.x + p3.y) * p3.z);
+}
+fragment half4 driftFragment(DriftVertex in [[stage_in]]) {
+    float d = in.profile.x, h = in.profile.y, aa = max(fwidth(d) * .64f, .26f);
+    float cover = smoothstep(-aa, aa, d) * (1.f - smoothstep(h-aa, h+aa, d));
+    float weight = smoothstep(.02f, .65f, in.edgeMark);
+    float shadow = .27f * exp(-max(0.f, d-h) * .66f) * smoothstep(h-aa, h+aa, d);
+    float face = clamp(d / max(h, 1.f), 0.f, 1.f);
+    float3 snowy = mix(float3(.992f,.998f,1.f), float3(.73f,.82f,.913f), face * face * .93f);
+    snowy += clamp(in.profile.z, -.9f, .9f) * .041f * (1.f-face);
+    float grain = hash(floor(float2(in.profile.w, d) * 2.f));
+    snowy += .028f * (grain-.5f) + .065f * smoothstep(.991f, 1.f, grain) * (1.f-face);
+    float alpha = (cover + (1.f-cover)*shadow)*weight;
+    if (alpha < .004f) discard_fragment();
+    float3 rgb = (snowy*cover + float3(.12f,.18f,.27f)*(1.f-cover)*shadow)*weight;
+    return half4(half3(rgb), half(alpha));
+}
+
+struct SpriteVertex {
+    float4 position [[position]];
+    float2 uv;
+    float opacity [[flat]];
+    uint kind [[flat]];
+};
+vertex SpriteVertex spriteVertex(uint v [[vertex_id]], uint index [[instance_id]],
+                                 constant Camera &camera [[buffer(0)]],
+                                 device const SpriteInstance *sprites [[buffer(1)]]) {
+    SpriteInstance s = sprites[index];
+    float2 uv = quadCorners[v], local = (uv-.5f) * s.rect.zw;
+    float c = cos(s.style.z), sn = sin(s.style.z);
+    float2 point = s.rect.xy + float2(c*local.x-sn*local.y, sn*local.x+c*local.y);
+    return {project(point, s.style.x, camera), uv, s.style.y, uint(s.style.w)};
+}
+
+float lineDistance(float2 p, float2 a, float2 b) {
+    float2 d = b-a;
+    return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.f,1.f));
+}
+// A six-armed ice crystal folded into a single 60-degree sector.
+float crystalDistance(float2 p) {
+    float angle = abs(fmod(atan2(p.y,p.x) + 7.f*M_PI_F/3.f, M_PI_F/3.f) - M_PI_F/6.f);
+    float2 k = length(p) * float2(cos(angle),sin(angle));
+    float d = lineDistance(k,float2(0),float2(.86f,0)) - .068f;
+    d = min(d,lineDistance(k,float2(.43f,0),float2(.62f,.19f))-.054f);
+    return min(d,lineDistance(k,float2(.62f,0),float2(.77f,.13f))-.043f);
+}
+float roundedBox(float2 p, float2 origin, float2 size, float radius) {
+    float2 q = abs(p-origin-size*.5f) - size*.5f + radius;
+    return length(max(q,0.f)) + min(max(q.x,q.y),0.f) - radius;
+}
+void ink(thread float4 &canvas, float sd, float3 color, float aa) {
+    float alpha = 1.f - smoothstep(-aa,aa,sd);
+    canvas = float4(color * alpha, alpha) + canvas * (1.f-alpha);
+}
+float4 truck(float2 uv, float time) {
+    float2 p = uv * float2(66,36);
+    float aa = max(.18f, .55f * max(fwidth(p.x),fwidth(p.y)));
+    float4 c = 0.f;
+    const float3 iron(.13f,.16f,.20f), tire(.075f,.085f,.10f), red(.78f,.079f,.10f);
+    float3 paint = mix(float3(.95f,.18f,.17f),float3(.62f,.041f,.077f),smoothstep(8.f,26.f,p.y));
+    // Chassis, fluted salt hopper and its uneven cap of snow.
+    ink(c,roundedBox(p,float2(3,22),float2(52,5.9f),1),iron,aa);
+    ink(c,roundedBox(p,float2(3.5f,8.4f),float2(24.2f,16.3f),1.6f),paint,aa);
+    for (int i=0;i<3;i++) {
+        float x=8.f+float(i)*6.f;
+        ink(c,roundedBox(p,float2(x,11),float2(.9f,11),.4f),red*.77f,aa);
+    }
+    ink(c,roundedBox(p,float2(3,8),float2(25,2),.8f),red*.72f,aa);
+    float snow = min(length((p-float2(9,8.1f))*float2(.55f,1)) - 2.5f,
+                     length((p-float2(17,7.7f))*float2(.55f,1)) - 3.3f);
+    snow = min(snow,length((p-float2(23,8.5f))*float2(.63f,1)) - 2.6f);
+    ink(c,max(snow,p.y-10.f),float3(.96f,.98f,1.f),aa);
+    ink(c,roundedBox(p,float2(24.8f,1.6f),float2(2.2f,10.4f),.55f),float3(.47f,.54f,.6f),aa);
+    ink(c,roundedBox(p,float2(24.5f,.8f),float2(2.7f,1.7f),.45f),iron,aa);
+    // Windscreen tapers at the front, on the same slope as the cab.
+    float cab = max(roundedBox(p,float2(27,4.4f),float2(19.7f,21),2.f),p.x-.52f*p.y-37.6f);
+    ink(c,cab,paint,aa);
+    float glass = max(roundedBox(p,float2(29.8f,6.6f),float2(14.6f,8.8f),.8f), p.x-.52f*p.y-35.9f);
+    float3 blue = mix(float3(.84f,.95f,1),float3(.32f,.57f,.74f),saturate((p.y-6.f)/10.f));
+    blue += .15f*(1.f-smoothstep(.4f,1.2f,abs(p.x+.36f*p.y-37.f)));
+    ink(c,glass-.48f,iron,aa);
+    ink(c,glass,blue,aa);
+    ink(c,roundedBox(p,float2(35.9f,6.5f),float2(1.1f,9.1f),.18f),red,aa);
+    ink(c,roundedBox(p,float2(31.1f,17.3f),float2(3.2f,.93f),.33f),float3(.92f),aa);
+    ink(c,crystalDistance((p-float2(40,19.3f))/2.35f)*2.35f,float3(1),aa*.6f);
+    ink(c,roundedBox(p,float2(44.7f,14),float2(10.7f,11),1.6f),paint,aa);
+    ink(c,roundedBox(p,float2(52.8f,18.3f),float2(2.6f,5.5f),.6f),iron,aa);
+    ink(c,length(p-float2(53.5f,16.4f))-1.25f,float3(1,.91f,.57f),aa);
+    // Warning beacon and the plow blade's striped top lip.
+    ink(c,roundedBox(p,float2(32.6f,1.2f),float2(4.6f,3.7f),1.7f),
+        mix(float3(.98f,.49f,.07f),float3(1,.91f,.52f),.5f+.5f*sin(time*6.f)),aa);
+    ink(c,roundedBox(p,float2(54,21),float2(6,2.8f),.6f),iron,aa);
+    float curve=1.8f*sin(saturate((p.y-12.f)/21.f)*M_PI_F);
+    float2 bp=float2(p.x+curve,p.y);
+    float blade=roundedBox(bp,float2(58,12),float2(6.7f,21.9f),.9f);
+    float3 steel=mix(float3(.24f,.30f,.36f),float3(.67f,.74f,.79f),saturate((bp.x-58.f)/6.6f));
+    ink(c,blade,steel,aa);
+    float stripe=step(.49f,fract((bp.x+p.y*.65f)*.25f));
+    ink(c,max(blade,p.y-14.f),mix(iron,float3(1,.76f,.14f),stripe),aa);
+    ink(c,max(blade,32.6f-p.y),float3(.79f,.84f,.89f),aa);
+    for (int i=0;i<2;i++) {
+        float2 d=p-float2(i==0?15.8f:44.7f,28.2f);
+        float angle=atan2(d.y,d.x);
+        float treads=.3f*step(0.f,cos(angle*14.f+time*14.f));
+        ink(c,length(d)-6.3f-treads,tire,aa);
+        ink(c,length(d)-3.9f,float3(.53f,.59f,.66f),aa);
+        ink(c,length(d)-2.95f,red*1.05f,aa);
+        float lug=abs(length(d)-1.8f)-.47f;
+        ink(c,max(lug,(.35f-cos(angle*5.f+time*7.f))*.9f),float3(.9f,.94f,.96f),aa*.65f);
+    }
+    return c;
+}
+
+fragment half4 spriteFragment(SpriteVertex in [[stage_in]], constant Camera &camera [[buffer(0)]]) {
+    if (in.kind == 5) return half4(truck(in.uv,camera.weather.x) * in.opacity);
+    float2 p = in.uv * 2.f - 1.f;
+    float r = length(p), alpha = 0.f;
+    float3 tint(1);
+    switch (in.kind) {
+        case 0: {
+            float footprint = max(fwidth(p.x),fwidth(p.y));
+            float dotAlpha = 1.f-smoothstep(.27f,1.f,r);
+            // Tiny far flakes collapse to softly antialiased points instead of spindly stars.
+            float detail = 1.f-smoothstep(.14f,.35f,footprint);
+            float branch = 1.f-smoothstep(-footprint*.44f,footprint*.56f,crystalDistance(p));
+            alpha = mix(dotAlpha,max(branch,dotAlpha*.25f),detail);
+            break;
+        }
+        case 1: alpha = .74f * (1.f-smoothstep(0.f,1.f,r*r)); break;
+        case 2: {
+            float contour = min(length(p*float2(.98f,1.43f))-.79f,
+                                min(length(p-float2(.29f,.25f))-.48f,length(p+float2(.32f,.14f))-.5f));
+            alpha = 1.f-smoothstep(-.08f,.08f,contour);
+            tint = mix(float3(.76f,.83f,.92f),float3(.995f),saturate(.6f-p.y));
+            break;
+        }
+        case 3: alpha = (1.f-smoothstep(.05f,1.f,r))*.85f; break;
+        case 4: alpha = (1.f-smoothstep(.05f,1.f,r*r))*.65f; tint=float3(.76f,.81f,.87f); break;
+    }
+    alpha *= in.opacity;
+    return half4(half3(tint*alpha),half(alpha));
+}
+
+struct FrostVertex { float4 position [[position]]; float2 uv; float2 p; };
+vertex FrostVertex frostVertex(uint v [[vertex_id]], uint corner [[instance_id]],
+                               constant Camera &c [[buffer(0)]]) {
+    float2 uv=quadCorners[v], cornerSign=float2(corner%2,corner/2);
+    float2 size=min(c.viewport.zw*.43f, float2(390,330))*(.57f+.43f*c.weather.y);
+    float2 point=c.viewport.xy+c.viewport.zw*cornerSign + (1.f-2.f*cornerSign)*uv*size;
+    return {project(point,0,c),uv,uv*size};
+}
+// A gently curved stem with short side branches growing from either flank.
+float fern(float2 p, float angle, float period) {
+    float cs=cos(angle), sn=sin(angle);
+    float2 q=float2(dot(p,float2(cs,sn)),dot(p,float2(-sn,cs)));
+    q.y += .00055f*q.x*q.x;
+    float x=q.x, y=abs(q.y);
+    float taper=max(0.f,1.f-x/310.f);
+    float stem=exp(-1.6f*y)*taper;
+    float ridge=abs(fract((x-y*1.23f)/period+.5f)-.5f)*period;
+    float branches=exp(-1.8f*ridge) * exp(-y/(3.f+16.f*taper)) * (1.f-smoothstep(28.f*taper,28.f*taper+2.f,y));
+    return max(stem,branches*.77f)*smoothstep(-6.f,2.f,x);
+}
+fragment half4 frostFragment(FrostVertex in [[stage_in]], constant Camera &c [[buffer(0)]]) {
+    float fade=1.f-smoothstep(.09f,1.f,length(in.uv*float2(.97f,1.03f)));
+    float2 p=in.p;
+    float stems=max(fern(p,.27f,7.3f),max(fern(p,.73f,8.8f),fern(p,1.25f,6.4f)));
+    float mist=exp(-length(in.uv)*6.5f)*(.35f+.09f*hash(floor(p)));
+    float a=saturate(c.weather.y)*fade*(mist+.59f*stems);
+    return half4(half3(float3(.87f,.94f,1.f)*a),half(a));
+}
