@@ -26,7 +26,9 @@
 open build/Frostline.app
 ```
 
-构建脚本生成供本机使用的 ad-hoc 签名 Release App。着色器作为资源打包，在启动时通过 Metal 编译。图标取自上游 v0.1.0 的 `build/icon.png`，上游 MIT 声明随源码和 App 一起提供。[许可声明](Frostline/Resources/Upstream-License.txt)
+构建脚本生成供本机使用的 ad-hoc 签名 Release App。着色器作为资源打包，在启动时通过 Metal 编译。App 图标采用六角冰晶与积雪窗沿的设计。[图标原图](Artwork/Frostline.png)
+
+上游 MIT 声明随源码和 App 一起提供。[许可声明](Frostline/Resources/Upstream-License.txt)
 
 ## 验证
 
