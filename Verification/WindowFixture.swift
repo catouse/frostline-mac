@@ -2,7 +2,7 @@ import AppKit
 
 /// Two real layer-zero windows for testing another process's transparent snow overlay.
 /// stdout: front ID, back ID, global AppKit x and y in the overlap.
-/// stdin accepts mini, restore, cross (move to another display), and quit.
+/// stdin accepts mini, restore, cross, cross-back (move a fixture to another display), and quit.
 @MainActor
 private final class Fixture: NSObject, NSApplicationDelegate {
     private var front: NSWindow!
@@ -49,11 +49,12 @@ private final class Fixture: NSObject, NSApplicationDelegate {
             front.deminiaturize(nil)
             front.makeKeyAndOrderFront(nil)
             front.orderFrontRegardless()
-        case "cross":
-            if let next = NSScreen.screens.first(where: { $0 != front.screen }) {
+        case "cross", "cross-back":
+            let window: NSWindow = line == "cross" ? front : back
+            if let next = NSScreen.screens.first(where: { $0 != window.screen }) {
                 let area = next.visibleFrame
-                front.setFrameOrigin(NSPoint(x: area.midX - front.frame.width / 2,
-                                             y: area.midY - front.frame.height / 2))
+                window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2,
+                                              y: area.midY - window.frame.height / 2))
             }
         case "quit": NSApp.terminate(nil)
         default: break

@@ -103,9 +103,12 @@ final class SnowBank {
                 let excess = max(0, abs(a - b) - restingDifference)
                 flux = (a > b ? excess : -excess) * 0.045
             }
-            heights[i - 1] -= flux
-            heights[i] += flux
-            high = max(high, heights[i - 1])
+            // Most neighboring columns in ordinary snowfall are already at rest.
+            if flux != 0 {
+                heights[i - 1] = a - flux
+                heights[i] = b + flux
+            }
+            high = max(high, a - flux)
         }
         peak = max(high, heights.last ?? 0)
     }

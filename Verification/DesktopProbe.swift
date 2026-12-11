@@ -118,13 +118,26 @@ struct DesktopProbe {
         try await measure("Balanced / blizzard", desktop: desktop, budget: 16.7)
         let snowy = desktop.displayedDrifts.filter { !$0.isGround && ($0.heights.max() ?? 0) > 1 }
         try require(!snowy.isEmpty, "No visible window-top snow in blizzard")
-        if NSScreen.screens.count > 1, let old = desktop.observedWindows.first(where: { $0.id == front }) {
-            command("cross")
+        if NSScreen.screens.count > 1 {
+            func snowOnFixture(_ window: SnowWindow) -> Float {
+                desktop.displayedDrifts.first {
+                    !$0.isGround && $0.x == window.rect.x && $0.y == window.rect.y
+                }?.heights.reduce(0, +) ?? 0
+            }
+            // The fixture can have a thin layer if another window shelters its roof.
+            // Stop adding snow so new deposits can't mask a lost drift after the move.
+            settings.accumulation = 0
+            settings.cursorSweep = false
+            desktop.setSettings(settings)
+            let fixtures = desktop.observedWindows.filter { $0.id == back || $0.id == front }
+            let old = fixtures.max { snowOnFixture($0) < snowOnFixture($1) }
+            let before = old.map(snowOnFixture) ?? 0
+            try require(before > 0, "Fixtures have no snow to move")
+            command(old?.id == front ? "cross" : "cross-back")
             try await wait(0.7)
-            let moved = desktop.observedWindows.first { $0.id == front }
-            try require(moved != nil && moved!.rect != old.rect, "Window did not move between screens")
-            try require(desktop.displayedDrifts.contains { !$0.isGround && $0.x == moved!.rect.x && $0.y == moved!.rect.y && ($0.heights.max() ?? 0) > 1 },
-                        "Moving to the second display lost the window's snow")
+            let moved = desktop.observedWindows.first { $0.id == old?.id }
+            try require(moved != nil && moved?.rect != old?.rect, "Window did not move between screens")
+            try require((moved.map(snowOnFixture) ?? 0) >= before * 0.95, "Moving to the second display lost the window's snow")
             print("PASS: snowy window moved between physical displays with its drift intact")
         }
         settings.enabled = false
@@ -135,5 +148,18 @@ struct DesktopProbe {
         try require(frames == desktop.submittedFrames && reads == desktop.windowReads,
                     "Paused app continued drawing or polling")
         print("PASS: paused for 2 s with zero new frames and zero new window reads")
+        settings.enabled = true
+        settings.snowfall = 0
+        desktop.setSettings(settings)
+        try await wait(1)
+        let cleared = desktop.submittedFrames
+        try require(cleared - frames == desktop.drawableSizes.count, "Expected one clear per screen")
+        try await wait(2)
+        try require(desktop.submittedFrames == cleared, "Empty desktop kept submitting frames")
+        settings.snowfall = 0.42
+        desktop.setSettings(settings)
+        try await wait(1)
+        try require(desktop.submittedFrames > cleared, "Snowfall did not resume on the empty desktop")
+        print("PASS: empty desktop cleared each screen once and resumed drawing when snow returned")
     }
 }

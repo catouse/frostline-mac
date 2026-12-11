@@ -36,6 +36,7 @@ private final class FrameSlot {
     let heights = UploadBuffer()
 }
 
+#if FROSTLINE_PROBE
 private final class GPUClock: @unchecked Sendable {
     private let lock = NSLock()
     private var milliseconds = 0.0
@@ -53,6 +54,7 @@ private final class GPUClock: @unchecked Sendable {
         }
     }
 }
+#endif
 
 @MainActor
 final class SnowRenderer {
@@ -64,12 +66,14 @@ final class SnowRenderer {
     private let frostPipeline: MTLRenderPipelineState
     private let writeDepth: MTLDepthStencilState
     private let testDepth: MTLDepthStencilState
-    private let gpuClock = GPUClock()
     private let slots = (0..<6).map { _ in FrameSlot() }
     private var nextSlot = 0
     private var driftOrder: [Int] = []
+    #if FROSTLINE_PROBE
+    private let gpuClock = GPUClock()
     var recentGPUTimeMS: Double { gpuClock.lastSample }
     var totalGPUTimeMS: Double { gpuClock.total }
+    #endif
 
     init(device: MTLDevice) throws {
         self.device = device
@@ -126,6 +130,8 @@ final class SnowRenderer {
     func configure(_ view: MTKView) {
         view.device = device
         view.colorPixelFormat = .bgra8Unorm
+        // Only the current render pass needs the window occlusion mask.
+        view.depthStencilStorageMode = .memoryless
         view.depthStencilPixelFormat = .depth32Float
         view.clearDepth = 1
         view.clearColor = MTLClearColorMake(0, 0, 0, 0)
@@ -162,8 +168,13 @@ final class SnowRenderer {
         }
         encoder.endEncoding()
         command.present(drawable)
-        command.addCompletedHandler { [gpuClock, available = slot.available] finished in
-            gpuClock.record(finished)
+        #if FROSTLINE_PROBE
+        let clock = gpuClock
+        #endif
+        command.addCompletedHandler { [available = slot.available] finished in
+            #if FROSTLINE_PROBE
+            clock.record(finished)
+            #endif
             available.signal()
         }
         command.commit()

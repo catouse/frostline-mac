@@ -115,8 +115,11 @@ float lineDistance(float2 p, float2 a, float2 b) {
 }
 // A six-armed ice crystal folded into a single 60-degree sector.
 float crystalDistance(float2 p) {
-    float angle = abs(fmod(atan2(p.y,p.x) + 7.f*M_PI_F/3.f, M_PI_F/3.f) - M_PI_F/6.f);
-    float2 k = length(p) * float2(cos(angle),sin(angle));
+    // In the first quadrant the nearest arm is at either 30 or 90 degrees.
+    float2 q = abs(p);
+    const float cos30 = .8660254f;
+    float2 k = q.y > 2.f*cos30*q.x ? q.yx
+        : float2(dot(q, float2(cos30,.5f)), abs(dot(q, float2(-.5f,cos30))));
     float d = lineDistance(k,float2(0),float2(.86f,0)) - .068f;
     d = min(d,lineDistance(k,float2(.43f,0),float2(.62f,.19f))-.054f);
     return min(d,lineDistance(k,float2(.62f,0),float2(.77f,.13f))-.043f);
@@ -198,6 +201,10 @@ fragment half4 spriteFragment(SpriteVertex in [[stage_in]], constant Camera &cam
             float footprint = max(fwidth(p.x),fwidth(p.y));
             float dotAlpha = 1.f-smoothstep(.27f,1.f,r);
             // Tiny far flakes collapse to softly antialiased points instead of spindly stars.
+            if (footprint >= .35f) {
+                alpha = dotAlpha;
+                break;
+            }
             float detail = 1.f-smoothstep(.14f,.35f,footprint);
             float branch = 1.f-smoothstep(-footprint*.44f,footprint*.56f,crystalDistance(p));
             alpha = mix(dotAlpha,max(branch,dotAlpha*.25f),detail);
@@ -240,6 +247,7 @@ float fern(float2 p, float angle, float period) {
 }
 fragment half4 frostFragment(FrostVertex in [[stage_in]], constant Camera &c [[buffer(0)]]) {
     float fade=1.f-smoothstep(.09f,1.f,length(in.uv*float2(.97f,1.03f)));
+    if (fade == 0.f) return half4(0);
     float2 p=in.p;
     float stems=max(fern(p,.27f,7.3f),max(fern(p,.73f,8.8f),fern(p,1.25f,6.4f)));
     float mist=exp(-length(in.uv)*6.5f)*(.35f+.09f*hash(floor(p)));

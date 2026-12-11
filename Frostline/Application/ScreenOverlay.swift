@@ -18,6 +18,7 @@ final class ScreenOverlay: NSObject, MTKViewDelegate {
     private let screen: NSScreen
     private var period = 0.0
     private var nextPresentation = 0.0
+    private var presentedEmptyFrame = false
 
     init(screen: NSScreen, display: SnowDisplay, device: MTLDevice, renderer: SnowRenderer) {
         self.screen = screen
@@ -62,12 +63,22 @@ final class ScreenOverlay: NSObject, MTKViewDelegate {
 
     func run(_ enabled: Bool) {
         nextPresentation = 0
+        presentedEmptyFrame = false
         if enabled {
             panel.orderFrontRegardless()
         } else {
             panel.orderOut(nil)
         }
         link?.isPaused = !enabled
+    }
+
+    func present(_ frame: SnowFrame, using renderer: SnowRenderer) -> Bool {
+        // Clear the last snow on each screen once, including when only window masks remain.
+        let empty = frame.sprites.isEmpty && frame.drifts.isEmpty && frame.frost == 0
+        if empty && presentedEmptyFrame { return false }
+        guard renderer.draw(frame: frame, viewport: display.rect, in: view) else { return false }
+        presentedEmptyFrame = empty
+        return true
     }
 
     func close() {
@@ -89,5 +100,5 @@ final class ScreenOverlay: NSObject, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) { onFrame?(self) }
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { presentedEmptyFrame = false }
 }

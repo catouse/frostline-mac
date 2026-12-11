@@ -227,14 +227,10 @@ final class SnowDesktop {
                 onStats?(engine.particleCount, engine.snowDepth)
             }
         }
-        let submitted = renderer.draw(frame: frame, viewport: overlay.display.rect, in: overlay.view)
+        guard overlay.present(frame, using: renderer) else { return }
         #if FROSTLINE_PROBE
-        if submitted {
-            submittedFrames += 1
-            onFrame?((CACurrentMediaTime() - now) * 1000, renderer.recentGPUTimeMS, engine.particleCount)
-        }
-        #else
-        _ = submitted
+        submittedFrames += 1
+        onFrame?((CACurrentMediaTime() - now) * 1000, renderer.recentGPUTimeMS, engine.particleCount)
         #endif
     }
 }
