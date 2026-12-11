@@ -117,6 +117,7 @@ struct SnowPanel: View {
                 Divider()
                 sectionTitle("Weather")
                 percentageSlider("Snow amount", \.snowfall)
+                percentageSlider("Fall speed", \.fallSpeed, in: SnowSettings.fallSpeedRange, wholePercent: true)
                 percentageSlider("Accumulation", \.accumulation, wholePercent: true)
                     .help(controls.text("At 10%, an exposed ledge gains about one menu bar height per hour of regular snowfall."))
                 percentageSlider("Wind", \.wind)
@@ -198,7 +199,7 @@ struct SnowPanel: View {
     }
 
     private func percentageSlider(_ key: String, _ path: WritableKeyPath<SnowSettings, Float>,
-                                  wholePercent: Bool = false) -> some View {
+                                  in range: ClosedRange<Float> = 0...1, wholePercent: Bool = false) -> some View {
         let preference = controls.binding(path)
         let binding = wholePercent ? Binding(
             get: { preference.wrappedValue },
@@ -207,7 +208,7 @@ struct SnowPanel: View {
         let value = Double(binding.wrappedValue).formatted(.percent.precision(.fractionLength(0)).locale(locale))
         return HStack {
             Text(controls.text(key)).frame(width: 90, alignment: .leading)
-            Slider(value: binding, in: 0...1)
+            Slider(value: binding, in: range)
                 .accessibilityLabel(controls.text(key))
                 .accessibilityValue(value)
             Text(value).monospacedDigit().frame(width: 42, alignment: .trailing)

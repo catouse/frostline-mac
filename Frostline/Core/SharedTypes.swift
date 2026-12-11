@@ -20,6 +20,19 @@ enum SnowAction { case blizzard, plow, scheduledPlow, clear }
 struct SnowSettings: Codable, Equatable {
     var enabled = true
     var snowfall: Float = 0.42
+
+    static let fallSpeedRange: ClosedRange<Float> = 0.25...2
+    private var customFallSpeed: Float?
+    var fallSpeed: Float {
+        get { Self.fallSpeedOverride(customFallSpeed) ?? 1 }
+        set { customFallSpeed = Self.fallSpeedOverride(newValue) }
+    }
+
+    private static func fallSpeedOverride(_ value: Float?) -> Float? {
+        guard let value, value.isFinite, value != 1 else { return nil }
+        return min(fallSpeedRange.upperBound, max(fallSpeedRange.lowerBound, value))
+    }
+
     var accumulation: Float = 0.50
     var wind: Float = 0.30
     var plowIntervalMinutes: Int? = 60  // nil means manual dispatch only.

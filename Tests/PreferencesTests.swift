@@ -4,7 +4,7 @@ import XCTest
 final class PreferencesTests: XCTestCase {
     private let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
-    func testWindowSnowEffectsUpgradeAndRoundTripExistingPreferences() throws {
+    func testSnowSettingsUpgradeAndRoundTripExistingPreferences() throws {
         let name = "FrostlineTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -21,6 +21,7 @@ final class PreferencesTests: XCTestCase {
 
         let original = SnowPreferences.load(from: defaults)
         XCTAssertEqual(original.settings.plowIntervalMinutes, 90)
+        XCTAssertEqual(original.settings.fallSpeed, 1)
         XCTAssertFalse(original.settings.foregroundSnow)
         XCTAssertEqual(original.settings.foregroundSnowfallRatio, 0.5)
         XCTAssertEqual(original.settings.foregroundAccumulationRatio, 0.5)
@@ -31,11 +32,13 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(original.nextPlow, nextPlow)
 
         var updated = original
+        updated.settings.fallSpeed = 0.75
         updated.settings.foregroundSnow = true
         updated.settings.foregroundSnowfallRatio = 0.2
         updated.settings.foregroundAccumulationRatio = 0.8
         updated.save(to: defaults)
         let foregroundOnly = SnowPreferences.load(from: defaults)
+        XCTAssertEqual(foregroundOnly.settings.fallSpeed, 0.75)
         XCTAssertTrue(foregroundOnly.settings.foregroundSnow)
         XCTAssertEqual(foregroundOnly.settings.foregroundSnowfallRatio, 0.2)
         XCTAssertEqual(foregroundOnly.settings.foregroundAccumulationRatio, 0.8)
@@ -54,6 +57,7 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(restored.settings.foregroundAccumulationRatio, 0.8)
         restored.settings.foregroundSnowfallRatio = 0.5
         restored.settings.foregroundAccumulationRatio = 0.5
+        restored.settings.fallSpeed = 1
         restored.save(to: defaults)
         XCTAssertEqual(SnowPreferences.load(from: defaults), original)
     }
@@ -93,9 +97,15 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(prefs.nextEvent, now.addingTimeInterval(8_100))
     }
 
-    func testDecodedForegroundRatiosStayWithinSliderRange() throws {
+    func testDecodedFallSpeedAndForegroundRatiosStayWithinSliderRanges() throws {
         let encoded = try PropertyListEncoder().encode(SnowSettings())
         var stored = try XCTUnwrap(PropertyListSerialization.propertyList(from: encoded, format: nil) as? [String: Any])
+        for (speed, expected): (Float, Float) in [(-1, 0.25), (3, 2), (.nan, 1), (.infinity, 1)] {
+            stored["customFallSpeed"] = speed
+            let data = try PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0)
+            let decoded = try PropertyListDecoder().decode(SnowSettings.self, from: data)
+            XCTAssertEqual(decoded.fallSpeed, expected)
+        }
         for (amount, accumulation, expectedAmount, expectedAccumulation): (Float, Float, Float, Float) in [
             (-1, 1.5, 0, 1), (.nan, .infinity, 0.5, 0.5)
         ] {

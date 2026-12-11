@@ -28,6 +28,64 @@ final class SimulationTests: XCTestCase {
         frame(engine).drifts.first { !$0.isGround && abs($0.depth - window.depth) < 0.0002 }
     }
 
+    func testFallSpeedChangesVerticalTravelOfAirborneFlakes() {
+        func flight(speed: Float, melting: Bool) -> (before: [SnowSprite], after: [SnowSprite]) {
+            let engine = world(windows: [front])
+            var settings = SnowSettings()
+            settings.foregroundSnow = true
+            settings.foregroundSnowfallRatio = 1
+            engine.clear() // Emit from the top so no flake lands during the measurement.
+            advance(engine, 0.5, settings: settings)
+            let before = frame(engine).sprites
+            settings.snowfall = 0
+            settings.fallSpeed = speed
+            if melting { engine.clear() }
+            advance(engine, 0.1, settings: settings)
+            return (before, frame(engine).sprites)
+        }
+        for melting in [false, true] {
+            let (before, normal) = flight(speed: 1, melting: melting)
+            XCTAssertTrue(before.contains { $0.depth > 0.9 })
+            XCTAssertTrue(before.contains { $0.center.y >= front.rect.y })
+            XCTAssertEqual(before.count, normal.count)
+            for speed: Float in [0.25, 2] {
+                let adjusted = flight(speed: speed, melting: melting).after
+                XCTAssertEqual(adjusted.count, before.count)
+                for (start, (base, actual)) in zip(before, zip(normal, adjusted)) {
+                    XCTAssertEqual(actual.center.x, base.center.x)
+                    XCTAssertEqual(actual.center.y - start.center.y,
+                                   (base.center.y - start.center.y) * speed, accuracy: 0.0001)
+                }
+            }
+        }
+    }
+
+    func testAirborneFlakesReachTheSameLedgeAtEveryFallSpeed() throws {
+        // A fast flake can cross both ledges and the next collision row in one long frame.
+        let upper = SnowWindow(id: 1, rect: SIMD4(-400, 495, 1650, 60), depth: 0.48)
+        let lower = SnowWindow(id: 2, rect: SIMD4(-400, 508, 1650, 60), depth: 0.15)
+        func landedSnow(speed: Float) throws -> Float {
+            let engine = world(windows: [lower, upper])
+            var settings = SnowSettings()
+            settings.backgroundSnow = false
+            settings.wind = 0
+            engine.clear()
+            advance(engine, 2, settings: settings)
+            settings.snowfall = 0
+            settings.fallSpeed = speed
+            for _ in 0..<400 {
+                engine.step(dt: 0.1, settings: settings, cursor: nil, idleSeconds: 0)
+            }
+            XCTAssertEqual(engine.particleCount, 0)
+            XCTAssertNil(roof(engine, lower))
+            return try XCTUnwrap(roof(engine, upper)).heights.reduce(0, +)
+        }
+        let normal = try landedSnow(speed: 1)
+        for speed: Float in [0.25, 2] {
+            XCTAssertEqual(try landedSnow(speed: speed), normal, accuracy: 0.001)
+        }
+    }
+
     func testAccumulationUsesLocalMenuBarHeightAndActiveSnowfallTime() throws {
         let displays = [
             SnowDisplay(id: 1, rect: SIMD4(0, 0, 800, 220), menuBarHeight: 24),

@@ -21,6 +21,7 @@
 "Next plow" = "下次铲雪";
 "Weather" = "雪景";
 "Snow amount" = "雪量";
+"Fall speed" = "飘落速度";
 "Accumulation" = "堆积速度";
 "At 10%, an exposed ledge gains about one menu bar height per hour of regular snowfall." = "设为 10% 时，普通降雪持续一小时，露出窗沿的平均积雪厚度约为一层菜单栏高度。";
 "Wind" = "风力";

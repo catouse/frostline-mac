@@ -187,10 +187,12 @@ final class SnowEngine {
             for bank in activeGrounds { bank.fade(by: factor) }
             for bank in activeRoofs { bank.fade(by: factor) }
             frost *= factor
+            let flakeFallStep = dt * settings.fallSpeed
             func melt(_ flakes: inout [FlurryParticle]) {
                 if meltRemaining == 0 { flakes.removeAll(keepingCapacity: true); return }
                 for i in flakes.indices {
-                    flakes[i].position += flakes[i].velocity * dt
+                    let step = flakes[i].motionStep(dt: dt, flakeFallStep: flakeFallStep)
+                    flakes[i].position += flakes[i].velocity * step
                     flakes[i].alpha *= factor
                 }
             }
@@ -390,7 +392,8 @@ final class SnowEngine {
     private func landed(_ p: FlurryParticle, from previousY: Float, scale: Float) -> Bool {
         let x = p.position.x, y = p.position.y
         let endRow = Int(floor(y / 64))
-        let startRow = p.kind == .clump ? Int(floor(previousY / 64)) : endRow
+        let startRow = Int(floor(previousY / 64))
+        // A fast flake can cross several ledges in one frame. Catch it on the first surface.
         var first: SnowBank?
         var firstY = Float.infinity
         for row in startRow...endRow {
@@ -405,7 +408,6 @@ final class SnowEngine {
                 if let source = p.sourceWindowID, roofs[source] === bank { continue }
                 first = bank
                 firstY = surface
-                if p.kind != .clump { break }
             }
         }
         guard let bank = first else { return false }
@@ -469,11 +471,14 @@ final class SnowEngine {
 
     private func moveParticles(_ particles: inout [FlurryParticle], dt: Float, wind: Float, cursor: SIMD2<Float>?,
                                depositScale: Float, settings: SnowSettings) {
+        let flakeFallStep = dt * settings.fallSpeed
         var i = 0
         while i < particles.count {
             var p = particles[i]
             let oldY = p.position.y
-            p.ttl -= dt
+            let step = p.motionStep(dt: dt, flakeFallStep: flakeFallStep)
+            // A flake's lifetime is measured at its original fall speed.
+            p.ttl -= step.y
             switch p.kind {
             case .flake, .softFlake:
                 // Fine powder keeps its original motion when emitted in front of a window.
@@ -495,7 +500,7 @@ final class SnowEngine {
                 p.velocity.x *= max(0, 1 - 0.6 * dt)
             case .plow: break
             }
-            p.position += p.velocity * dt
+            p.position += p.velocity * step
             let gone = p.ttl <= 0 ||
                 (p.area > 0 && p.position.y >= oldY &&
                  landed(p, from: oldY, scale: depositScale)) || p.position.y > p.floor
@@ -698,6 +703,11 @@ private struct FlurryParticle {
     var area: Float
     var kind: SnowSpriteKind
     var sourceWindowID: UInt32?
+
+    func motionStep(dt: Float, flakeFallStep: Float) -> SIMD2<Float> {
+        let verticalStep = kind == .flake || kind == .softFlake ? flakeFallStep : dt
+        return SIMD2(dt, verticalStep)
+    }
 }
 
 private struct SnowRandom {
