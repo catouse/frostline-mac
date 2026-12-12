@@ -127,6 +127,20 @@ h1 { margin: 0; font-size: clamp(58px, 6.63 * var(--unit), 126px); font-weight: 
   touch-action: none;
   z-index: 1;
 }
+/* Cover the parked truck, including its small idle movement. */
+#plow {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + .9cqw);
+  left: 66.5%;
+  width: 21.5%;
+  aspect-ratio: 1.65;
+  min-height: 42px;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+#plow[aria-disabled="true"] { pointer-events: none; }
+#plow[aria-disabled="true"]:focus-visible { outline: none; }
 #motion, .close { border-radius: 50%; display: grid; place-items: center; width: clamp(44px, 3.25vw, 56px); aspect-ratio: 1; }
 #motion {
   position: absolute;
@@ -182,6 +196,10 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; }
 @media (max-width: 370px) {
   .actions > * { font-size: 13px; padding-inline: .8em; }
   .requirements { font-size: 13px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  /* Let the second plow pass in front of the upper window's bottom edge. */
+  .window:has(#plow[aria-disabled="true"]) { z-index: 0; }
 }
 @media (orientation: landscape) and (max-height: 620px) {
   body { background-size: cover; }
