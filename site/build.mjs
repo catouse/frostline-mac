@@ -1,5 +1,6 @@
 // Build from the repo root with node site/build.mjs. No npm dependencies.
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const root = new URL('../build/site/', import.meta.url);
 const repo = 'https://github.com/catouse/frostline-mac';
@@ -9,8 +10,16 @@ const download = repo + '/releases/download/v' + version + '/Frostline-' + versi
 
 mkdirSync(new URL('zh/', root), {recursive: true});
 cpSync(new URL('assets/', import.meta.url), new URL('assets/', root), {recursive: true});
-for (const file of ['style.css', 'main.js', 'snow.js', 'aurora.js', '_headers']) {
-  copyFileSync(new URL(file, import.meta.url), new URL(file, root));
+copyFileSync(new URL('_headers', import.meta.url), new URL('_headers', root));
+
+// Keep the stylesheet and relative module imports on the same cached revision.
+const clientFiles = ['style.css', 'main.js', 'snow.js', 'aurora.js'];
+const hash = createHash('sha256');
+for (const file of clientFiles) hash.update(readFileSync(new URL(file, import.meta.url)));
+const client = 'ui-' + hash.digest('hex').slice(0, 12);
+mkdirSync(new URL(client, root), {recursive: true});
+for (const file of clientFiles) {
+  copyFileSync(new URL(file, import.meta.url), new URL(client + '/' + file, root));
 }
 for (const file of ['frostline.mp4', 'preview-still.webp']) {
   copyFileSync(new URL('../docs/media/' + file, import.meta.url), new URL('assets/' + file, root));
@@ -45,7 +54,7 @@ const translations = {
 };
 
 for (const strings of Object.values(translations)) {
-  const data = { ...strings, version, release, repo, download };
+  const data = { ...strings, version, release, repo, download, client };
   const html = template.replace(/{{(\w+)}}/g, (_, key) => {
     if (!(key in data)) throw new Error('Missing translation for ' + key);
     return data[key];
