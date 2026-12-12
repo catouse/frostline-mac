@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#031933">
+  <link rel="canonical" href="https://frostline.catou.se{{path}}">
+  <link rel="alternate" hreflang="en" href="https://frostline.catou.se/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://frostline.catou.se/zh/">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="https://frostline.catou.se/assets/preview-still.webp">
+  <meta property="og:url" content="https://frostline.catou.se{{path}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/webp" href="/assets/icon.webp">
+  <link rel="preload" as="image" href="/assets/night.webp">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="share" viewBox="0 0 24 24"><path d="M8 9H5.5a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 5.5 22h13a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 18.5 9H16M12 15V2m-4 4 4-4 4 4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header>
+    <span class="brand"><img src="/assets/icon.webp" width="48" height="48" alt="">Frostline</span>
+    <nav>
+      <a href="{{otherPath}}" lang="{{otherLang}}" hreflang="{{otherLang}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M3 8.5h18M3 15.5h18"/></svg>
+        {{language}}
+      </a>
+      <a href="{{repo}}" aria-label="GitHub">
+        <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.19c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.06-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.12-.12-.29-.51-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11 11 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.63 1.6.24 2.79.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.08.79 2.17v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        <span>GitHub</span><svg class="external" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+    </nav>
+  </header>
+  <main>
+    <h1>{{heading}}</h1>
+    <p class="intro">{{description}}</p>
+    <div class="actions">
+      <a class="primary" id="download" href="{{download}}">
+        <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.1.5a5.7 5.7 0 0 1-1.3 4.1c-.9 1.1-2.4 1.9-3.8 1.8a5.2 5.2 0 0 1 1.35-3.9A6.3 6.3 0 0 1 17.1.5ZM21.6 17.4c-.5 1.2-.9 1.8-1.53 2.72-1.01 1.49-2.46 3.33-4.21 3.36-1.55.02-1.95-.98-4.04-.96-2.09 0-2.53.98-4.08.95-1.75-.01-3.13-1.68-4.15-3.17C.72 16.13.42 11.22 2.2 8.54c1.27-1.9 3.28-3.01 5.17-3.01 1.92 0 3.12 1.04 4.71 1.04 1.55 0 2.5-1.05 4.69-1.05a5.8 5.8 0 0 1 4.58 2.4c-4.05 2.21-3.43 7.97.25 9.48Z"/></svg>
+        {{downloadLabel}}
+      </a>
+      <button class="secondary" id="watch" aria-haspopup="dialog">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.4"/><path class="solid" d="M11 8.8 20 14l-9 5.2Z"/></svg>
+        {{demo}}
+      </button>
+    </div>
+    <div class="requirements">
+      <a href="{{release}}">v{{version}}</a><span>{{hardware}}</span><span>macOS 14+</span>
+      <button id="help" aria-label="{{info}}" title="{{info}}" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v5.6M12 7.1v.25" stroke-width="2.3"/></svg>
+      </button>
+    </div>
+    <div class="scene">
+      <div class="window front">
+        <canvas class="ledge" aria-hidden="true"></canvas>
+        <div class="titlebar" title="{{move}}">
+          <i aria-hidden="true"></i>Moonrise
+          <button class="share" aria-label="{{share}}" title="{{share}}"><svg aria-hidden="true"><use href="#share"/></svg></button>
+        </div>
+        <img src="/assets/moonrise.webp" alt="" draggable="false">
+      </div>
+      <div class="window">
+        <canvas class="ledge" aria-hidden="true"></canvas>
+        <div class="titlebar" title="{{move}}">
+          <i aria-hidden="true"></i>Alpenglow
+          <button class="share" aria-label="{{share}}" title="{{share}}"><svg aria-hidden="true"><use href="#share"/></svg></button>
+        </div>
+        <img src="/assets/alpenglow.webp" alt="" draggable="false">
+      </div>
+    </div>
+  </main>
+  <button id="motion" aria-label="{{pause}}" data-pause="{{pause}}" data-resume="{{resume}}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.6"/><path class="solid" d="M6 3 21 12 6 21Z"/></svg>
+  </button>
+  <div role="status" id="notice" data-copied="{{copied}}"></div>
+  <dialog id="video" aria-label="{{demo}}">
+    <button class="close" aria-label="{{close}}"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <video src="/assets/frostline.mp4" controls playsinline muted preload="none" aria-label="{{description}}"></video>
+  </dialog>
+  <dialog id="install" aria-labelledby="installation">
+    <button class="close" aria-label="{{close}}"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <h2 id="installation">{{install}}</h2>
+    <p>{{steps}}</p>
+    <p>{{signing}} <a href="https://support.apple.com/{{appleLocale}}/102445">{{guidance}}</a>{{punctuation}}</p>
+    <a href="{{release}}">{{notes}} ↗</a>
+  </dialog>
+</body>
+</html>
