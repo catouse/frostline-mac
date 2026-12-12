@@ -9,7 +9,7 @@ const download = repo + '/releases/download/v' + version + '/Frostline-' + versi
 
 mkdirSync(new URL('zh/', root), {recursive: true});
 cpSync(new URL('assets/', import.meta.url), new URL('assets/', root), {recursive: true});
-for (const file of ['style.css', 'main.js', 'snow.js', '_headers']) {
+for (const file of ['style.css', 'main.js', 'snow.js', 'aurora.js', '_headers']) {
   copyFileSync(new URL(file, import.meta.url), new URL(file, root));
 }
 for (const file of ['frostline.mp4', 'preview-still.webp']) {
@@ -23,7 +23,7 @@ const translations = {
     title: 'Frostline — Snow on your Mac', heading: 'Snow on your Mac.',
     description: 'Snow settles on your windows. Brush it off or send in the plows.',
     downloadLabel: 'Download for Mac', demo: 'Watch demo', hardware: 'Apple silicon',
-    info: 'Installation help', close: 'Close', pause: 'Pause snow', resume: 'Resume snow',
+    info: 'Installation help', close: 'Close', pause: 'Pause animation', resume: 'Resume animation',
     share: 'Share Frostline', copied: 'Link copied', move: 'Drag to move',
     install: 'Install Frostline', notes: 'Release notes & checksum',
     steps: 'Unzip the download, move Frostline.app to Applications and open it. Click the snowflake in the menu bar to adjust the snowfall.',
@@ -35,7 +35,7 @@ const translations = {
     title: 'Frostline — 让 Mac 桌面下雪', heading: '让 Mac 桌面下雪',
     description: '用指针扫开窗沿的积雪，或派出一队铲雪车。',
     downloadLabel: '下载 Mac 版', demo: '观看演示', hardware: 'Apple 芯片',
-    info: '安装说明', close: '关闭', pause: '暂停降雪', resume: '继续降雪',
+    info: '安装说明', close: '关闭', pause: '暂停动画', resume: '继续动画',
     share: '分享 Frostline', copied: '链接已复制', move: '拖动窗口',
     install: '安装 Frostline', notes: '发布说明与校验值',
     steps: '解压后，将 Frostline.app 移到「应用程序」并打开。点击菜单栏的雪花就能调整雪景。',

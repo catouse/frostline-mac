@@ -1,3 +1,5 @@
+import { createAurora } from './aurora.js'
+
 const { sin, cos, PI, random } = Math
 
 // Keep the ledge in the same coordinate system at every window size.
@@ -128,12 +130,14 @@ function snowbank(canvas, truck, isPaused) {
   return { resize, draw }
 }
 
-export function startSnow({ sky, ledges, truck, paused }) {
+export function startSnow({ sky, aurora, ledges, truck, paused }) {
   let width, height, ctx, flakes, frame, last, time = 0
+  const lights = createAurora(aurora)
   const banks = new Map(Array.from(ledges, (canvas, i) =>
     [canvas, snowbank(canvas, i ? null : truck, () => paused)]))
   function draw(dt) {
     time += dt
+    lights.draw(time)
     if (ctx) {
       ctx.clearRect(0, 0, width, height)
       ctx.fillStyle = '#e0edff'
@@ -151,7 +155,9 @@ export function startSnow({ sky, ledges, truck, paused }) {
   const observer = new ResizeObserver(entries => {
     for (const { target, contentRect: size } of entries) {
       if (!size.width || !size.height) continue
-      if (target === sky) {
+      if (target === aurora) {
+        lights.resize(size.width, size.height)
+      } else if (target === sky) {
         width = size.width
         height = size.height
         ctx = fit(sky, width, height, Math.min(devicePixelRatio, 1.5, 2300 / width))
@@ -165,7 +171,7 @@ export function startSnow({ sky, ledges, truck, paused }) {
     }
     draw(0)
   })
-  for (const canvas of [sky, ...ledges]) observer.observe(canvas)
+  for (const canvas of [sky, aurora, ...ledges]) observer.observe(canvas)
   truck.addEventListener('load', () => draw(0), { once: true })
 
   function tick(now) {

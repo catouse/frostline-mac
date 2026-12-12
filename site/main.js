@@ -6,7 +6,7 @@ truck.src = '/assets/plow.webp';
 const motion = $('#motion');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = reduced.matches;
-const setPaused = startSnow({sky: $('#sky'), ledges: document.querySelectorAll('.ledge'), truck, paused});
+const setPaused = startSnow({sky: $('#sky'), aurora: $('#aurora'), ledges: document.querySelectorAll('.ledge'), truck, paused});
 
 function toggleSnow(value) {
   paused = value;
