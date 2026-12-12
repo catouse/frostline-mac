@@ -28,7 +28,14 @@ Clicks pass through the snow to your apps. Frostline runs offline and uses [wind
 
 ## Get started
 
-Frostline runs on **Apple silicon Macs with macOS 14 or later**. To build from source, install **Xcode 16 or later**.
+**[Download Frostline 1.0 for Mac](https://github.com/catouse/frostline-mac/releases/download/v1.0.0/Frostline-1.0.0-macOS-arm64.zip)** · Apple silicon · macOS 14 or later
+
+Unzip the download, move `Frostline.app` to Applications and open it. This build is ad hoc signed and hasn’t been notarized by Apple. See the [release notes](https://github.com/catouse/frostline-mac/releases/tag/v1.0.0) if macOS blocks the first launch.
+
+To start Frostline at login, enable **Open at login** in Settings.
+
+<details>
+<summary><strong>Build from source with Xcode 16 or later</strong></summary>
 
 ```sh
 git clone https://github.com/catouse/frostline-mac.git
@@ -39,7 +46,7 @@ open build/Frostline.app
 
 The script builds a Release app with an ad hoc signature for local use. You can also build [Frostline.xcodeproj](Frostline.xcodeproj) in Xcode.
 
-To start Frostline at login, move `Frostline.app` to Applications and enable **Open at login** in Settings.
+</details>
 
 ## Try a blizzard
 

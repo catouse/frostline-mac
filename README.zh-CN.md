@@ -28,7 +28,14 @@ Frostline 是一款原生 Mac 菜单栏应用。雪会积在窗口露出的上�
 
 ## 快速开始
 
-Frostline 支持搭载 **Apple 芯片**、运行 **macOS 14 或更高版本**的 Mac。从源码构建需要 **Xcode 16 或更高版本**。
+**[下载 Frostline 1.0](https://github.com/catouse/frostline-mac/releases/download/v1.0.0/Frostline-1.0.0-macOS-arm64.zip)** · Apple 芯片 · macOS 14 或更高版本
+
+解压后，将 `Frostline.app` 移到「应用程序」并打开。此版本采用 ad hoc 签名，未经 Apple 公证。如果 macOS 阻止首次打开，请查看[发布说明](https://github.com/catouse/frostline-mac/releases/tag/v1.0.0)。
+
+如需登录时自动运行，在设置里开启「登录时启动」。
+
+<details>
+<summary><strong>用 Xcode 16 或更高版本从源码构建</strong></summary>
 
 ```sh
 git clone https://github.com/catouse/frostline-mac.git
@@ -39,7 +46,7 @@ open build/Frostline.app
 
 脚本会生成供本机使用的 Release 版应用，采用 ad hoc 签名。也可以用 Xcode 打开 [Frostline.xcodeproj](Frostline.xcodeproj) 构建。
 
-如需登录时自动运行，将 `Frostline.app` 移到「应用程序」，再到设置里开启「登录时启动」。
+</details>
 
 ## 来一场暴风雪
 
