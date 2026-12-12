@@ -6,7 +6,7 @@
 
 <p align="center">窗沿上的雪，用指针就能扫开。积得厚了，还可以派出铲雪车。</p>
 
-<p align="center"><a href="README.md" lang="en">English</a> &nbsp;·&nbsp; <strong>简体中文</strong></p>
+<p align="center"><a href="https://frostline.catou.se/zh/">官网</a> &nbsp;·&nbsp; <a href="README.md" lang="en">English</a> &nbsp;·&nbsp; <strong>简体中文</strong></p>
 
 <p align="center">
   <a href="https://cdn.jsdelivr.net/gh/catouse/frostline-mac@main/docs/media/frostline.mp4">

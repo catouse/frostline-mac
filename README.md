@@ -6,7 +6,7 @@
 
 <p align="center">Snow settles on your windows. Brush it off, shake it loose, or send in the plows.</p>
 
-<p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a></p>
+<p align="center"><a href="https://frostline.catou.se/">Website</a> &nbsp;·&nbsp; <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a></p>
 
 <p align="center">
   <a href="https://cdn.jsdelivr.net/gh/catouse/frostline-mac@main/docs/media/frostline.mp4">
