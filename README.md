@@ -1,61 +1,80 @@
-# Frostline for macOS
+<p align="center">
+  <img src="Artwork/Frostline.png" width="104" height="104" alt="">
+</p>
 
-雪落在真实窗口的上沿，缓慢拖窗时跟着窗走，快速甩动或扫过鼠标时散开。点菜单栏的雪花可以派出铲雪车、开启暴风雪、融化积雪或暂歇。暴风雪持续 22 秒。使用定时铲雪时，雪停 6 秒后，窗沿和地面上的铲雪车开始清扫。
+<h1 align="center">Frostline for macOS</h1>
 
-这是 Frostline v0.1.0 桌面雪景的原生移植，使用 Swift、AppKit、SwiftUI 和 Metal。系统要求为 Apple 芯片和 macOS 14 或更高版本，界面支持简体中文与英文。窗口跟踪只读取系统提供的窗口几何与层级，应用离线运行。[上游项目](https://github.com/Yvsleyen00941/Frostline/tree/v0.1.0)
+<p align="center">Snow settles on your windows. Brush it off, shake it loose, or send in the plows.</p>
 
-## 启动与构建
+<p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a></p>
 
-双击 `build/Frostline.app`。左击菜单栏雪花打开控制面板，右击打开快捷菜单。点击齿轮可调整风、雪量、铲雪间隔和画质。设置顶部的「语言」可选「跟随系统」「简体中文」或「English」，选择后立即生效。需要登录启动时，可将 App 放在「应用程序」中再打开该选项。
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/catouse/frostline-mac@main/docs/media/frostline.mp4">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/preview-still.webp">
+      <img src="docs/media/preview.webp" alt="Play the demo. Red snowplows clear two window ledges and the bottom of the desktop.">
+    </picture>
+  </a>
+</p>
 
-「设置 → 雪景」中的「飘落速度」可调为原速的 25%–200%，默认 100%。调整后，空中的雪花立即变速，下次启动会沿用这个设置。
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/catouse/frostline-mac@main/docs/media/frostline.mp4">Watch the 13-second demo</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/catouse/frostline-mac/main/docs/media/frostline.mp4">Download MP4 (1080p)</a>
+</p>
 
-「堆积速度」以当前屏幕的菜单栏高度为单位。普通降雪连续落在露出的平坦窗沿上，设为 10% 时约一小时积一层菜单栏高，1% 时约十小时，0% 时停止新增积雪。风、遮挡和铲雪会影响实际厚度。
+Frostline is a native Mac menu bar app. Snow collects on the exposed tops of windows and along the bottom of each display. Drag a window slowly and the snow comes along, even across displays. Give it a quick flick and the snow flies off.
 
-「铲雪间隔」默认是 60 分钟。选「仅手动铲雪」后，窗沿和地面的铲雪车只在你点「派出铲雪车」时出动，暴风雪结束后也会保留积雪。切回分钟选项时，从切换时刻重新计时。
+Clicks pass through the snow to your apps. Frostline runs offline and uses [window positions, sizes and stacking order](Frostline/Application/WindowList.swift) to work out where flakes land, without capturing your screen.
 
-「设置 → 效果」有两项可以独立开启的窗沿效果，默认均关闭。
+## Get started
 
-- **在窗口前方飘雪**让雪花飘过窗口表面，落在下方露出的窗沿上。开启后可分别调整「窗前雪量」和「窗前堆积速度」，范围是普通降雪的 0%–100%，两项均默认 50%。例如，雪量设为 25%、堆积速度设为 75% 时，窗前雪花较稀，落在窗沿后仍按普通降雪约四分之三的速度堆积。两个设置会自动保存。
-- **下方窗口也积雪**让上方窗沿积厚的雪偶尔脱落一小块。雪块落到下方露出的窗沿时，会在落点留下积雪。
-
-用 Xcode 16 或更新版本打开 `Frostline.xcodeproj`，也可以在项目根目录执行以下命令。
+Frostline runs on **Apple silicon Macs with macOS 14 or later**. To build from source, install **Xcode 16 or later**.
 
 ```sh
+git clone https://github.com/catouse/frostline-mac.git
+cd frostline-mac
 ./Scripts/build.sh
 open build/Frostline.app
 ```
 
-构建脚本生成供本机使用的 ad-hoc 签名 Release App。着色器作为资源打包，在启动时通过 Metal 编译。App 图标采用六角冰晶与积雪窗沿的设计。[图标原图](Artwork/Frostline.png)
+The script builds a Release app with an ad hoc signature for local use. You can also build [Frostline.xcodeproj](Frostline.xcodeproj) in Xcode.
 
-上游 MIT 声明随源码和 App 一起提供。[许可声明](Frostline/Resources/Upstream-License.txt)
+To start Frostline at login, move `Frostline.app` to Applications and enable **Open at login** in Settings.
 
-## 验证
+## Try a blizzard
 
-```sh
-swift test
-./Scripts/verify-desktop.sh
-```
+Click the **snowflake in the menu bar** to open the controls, or right-click it for quick actions.
 
-单元测试使用固定随机种子、模拟窗口和独立偏好域，覆盖窗口遮挡和恢复、鼠标扫雪、甩窗、铲雪轨迹、暴雪时序、暂歇截止、定时铲雪及混合缩放坐标。桌面验收脚本打开两扇临时窗口，在当前屏幕上运行实际覆盖层并报告 CPU、GPU 和帧率。结束时自动关闭测试窗口。
+1. Choose **Start blizzard** for 22 seconds of heavy snow.
+2. Sweep the pointer across a snowy ledge to carve a path through the snow.
+3. With scheduled plowing on, the plows roll out six seconds after the storm ends. To keep the snow, set **Plow interval** to **Manual only** and choose **Send the plow** when you're ready.
 
-按固定种子运行一小时的普通降雪，堆积速度设为 10%，内屏菜单栏高 33 点，600 点宽的露出窗沿中央在 15、30、60 分钟分别积到 8.17、16.63、32.67 点。双屏同时运行并在两分钟后进入闲置增强时，内屏和外屏一小时分别积到 32.50 和 29.58 点，对应各自的 33 和 30 点菜单栏。在内屏以 1% 连续降雪，满宽窗沿中央一小时积到 3.28 点，十小时积到 32.73 点。测量期间保留自然滑落，关闭铲雪。
+Use **Clear snow** to melt the drifts and let fresh snow fall. **Snooze** also pauses snowfall for 15 minutes, an hour, or until 8 AM tomorrow.
 
-### 本机性能记录
+## Make it your own
 
-Apple M2 Max，macOS 27.0.1，两台屏幕同时渲染。内置屏为 1728 × 1117 点、120 Hz，LG 外屏为 2560 × 1440 点、144 Hz，均为 2× 缩放。均衡档的绘制尺寸分别为 3456 × 2234 和 5120 × 2880 像素，省电档每边减半。
+Click the gear to open **Settings**. Switch between English, Simplified Chinese and the system language at any time.
 
-| 场景 | 全桌面粒子数 | 双屏合计帧/秒 | CPU 帧耗时 P95 | GPU 帧耗时 P95 | 进程 CPU | GPU 活跃时间 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 均衡 · 日常 | 770–1115 | 120.2 | 0.59 ms | 1.43 ms | 12.5% | 6.8% |
-| 均衡 · 暴雪 | 4740–4808 | 120.2 | 1.50 ms | 1.68 ms | 14.8% | 9.4% |
-| 省电 · 日常 | 1169–1199 | 58.7 | 0.36 ms | 0.20 ms | 5.6% | 0.8% |
-| 省电 · 暴雪 | 4737–4814 | 58.7 | 1.50 ms | 0.67 ms | 7.0% | 1.3% |
+| To get this effect | Change these settings |
+| --- | --- |
+| Slow, drifting flakes | Lower **Fall speed** and **Wind**. Speed ranges from 25% to 200% and affects flakes already in the air. |
+| Snow only when you step away | Turn on **Snow only when idle** and set **Idle after** to 1, 2, 5 or 10 minutes. |
+| Snow falling between windows | Enable **Snow on lower windows**. Small clumps can break off a higher ledge and land on a lower one. |
+| Lower power use | Set **Quality** to **Battery** (30 fps) or **Balanced** (60 fps). By default, Frostline follows each display’s refresh rate. |
 
-每组采样 4 秒，使用优化构建和同一条模拟、绘制路径。进程 CPU 以一个核心为 100%。GPU 活跃时间为本应用 Metal 命令的累计执行时长占采样时长的比例。CPU 和 GPU 帧耗时分别统计。这里的双屏帧率是两块屏幕的提交数之和。
+<details>
+<summary><strong>Fine-tune snow depth, foreground flakes and plowing</strong></summary>
 
-同一双屏配置使用窗前飘雪的默认比例时，均衡档暴雪达到 7,439 个粒子，CPU / GPU 帧耗时 P95 分别为 2.05 / 3.32 ms。另用六个固定种子各模拟 60 秒，开启背景雪、风力设为 30%。窗前和无遮挡天空在相同面积内的可见雪花数之比为 50.5%，下方窗沿和上方窗沿在相同宽度内收到的积雪量之比为 50.5%。
+- **Accumulation** controls how fast snow builds up independently of how fast flakes fall. At 10%, an exposed, flat ledge collects about one menu bar’s height of snow per hour of regular snowfall. At 1%, that takes about ten hours. At 0%, fresh snow stops accumulating.
+- **Foreground snow** lets flakes drift in front of windows. **Flake density** and **Buildup rate** each range from 0% to 100% of regular snowfall and default to 50%. Both **Foreground snow** and **Snow on lower windows** are off by default and can be enabled separately.
+- **Plow interval** defaults to 60 minutes. Switching from **Manual only** back to a timed interval starts a new countdown.
 
-两项窗前设置都调到 100% 时，均衡档暴雪达到 10,119 个粒子，CPU / GPU 帧耗时 P95 分别为 1.54 / 2.33 ms。
+</details>
 
-32 项单元测试通过。两扇真实窗口通过了遮挡顺序、鼠标命中穿透和最小化恢复检查。带雪的窗口从内置屏移至外屏后保留了积雪。暂歇融雪完成后的 2 秒观察期内，新增绘制帧和窗口查询均为零。正式 App 经 Launch Services 启动，重复打开复用同一进程，退出后两块屏幕的覆盖层全部消失。混合缩放与显示器移除由自动化测试覆盖。登录项的状态读取已验证，实机测试保留了用户原有的登录项设置。
+## Development and credits
+
+Frostline uses Swift, AppKit and SwiftUI. Metal compiles the [shaders](Frostline/Rendering/SnowShaders.metal.txt) at launch. The demo uses the app’s [snow simulation](Frostline/Simulation/SnowEngine.swift) and [Metal renderer](Frostline/Rendering/SnowRenderer.swift) with illustrated sample windows.
+
+Run `swift test` for the core tests. See [verification and performance](docs/verification.md) for desktop checks, dual-display measurements and snow accumulation tests.
+
+This is a native macOS port of [Frostline v0.1.0](https://github.com/Yvsleyen00941/Frostline/tree/v0.1.0) by Yorben Vander Sleyen. The [upstream MIT notice](Frostline/Resources/Upstream-License.txt) ships with the source and the app.
